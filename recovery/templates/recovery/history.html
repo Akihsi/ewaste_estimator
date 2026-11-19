@@ -1,0 +1,20 @@
+{% extends "recovery/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Estimate history</h4>
+  <a class="btn btn-outline-success btn-sm" href="{% url 'export_csv' %}">Export CSV</a>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted small">Runs</div><div class="stat">{{ stats.runs }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted small">Total net value (all runs)</div><div class="stat">₹{{ stats.total_net|default:0|floatformat:2 }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted small">By viability</div>
+    {% for v in by_viability %}<span class="me-3">{{ v.viability }}: <b>{{ v.n }}</b></span>{% empty %}—{% endfor %}</div></div></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Date</th><th>Device</th><th>Units</th><th>Condition</th><th class="text-end">Gross</th><th class="text-end">Net</th><th>Viability</th></tr></thead>
+  <tbody>{% for e in estimates %}
+    <tr><td>{{ e.created|date:"d M Y H:i" }}</td><td>{{ e.device }}</td><td>{{ e.quantity }}</td><td>{{ e.condition }}</td>
+        <td class="text-end">₹{{ e.gross_value }}</td><td class="text-end">₹{{ e.net_value }}</td><td>{{ e.viability }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No estimates yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

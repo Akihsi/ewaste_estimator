@@ -1,0 +1,121 @@
+{% extends "recovery/base.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body">
+      <h5 class="mb-3">Batch details</h5>
+      <form method="post" id="est-form">{% csrf_token %}
+        {% for f in form %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="{{ f.id_for_label }}">{{ f.label }}</label>
+            {{ f }}
+            {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <button class="btn btn-success w-100">Estimate recovery value</button>
+      </form>
+      {% if not form.fields.device.queryset.exists %}
+        <div class="alert alert-warning mt-3 small mb-0">No devices yet. Run <code>python manage.py seed_data</code>.</div>
+      {% endif %}
+    </div></div>
+  </div>
+
+  <div class="col-lg-8">
+  {% if result %}
+    <div class="card mb-4"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+          <h5 class="mb-0">{{ saved.quantity }} × {{ device.name }} <small class="text-muted">· {{ condition_label }}, {{ saved.age_years }} yrs</small></h5>
+          <small class="text-muted">Total weight {{ result.total_weight_kg }} kg · effective recovery rate {{ result.effective_rate|floatformat:2 }}</small>
+        </div>
+        <span class="badge fs-6 badge-{{ result.viability|slice:':4' }}" style="color:#fff">{{ result.viability }}</span>
+      </div>
+      <div class="row text-center mt-4 g-3">
+        <div class="col-6 col-md-3"><div class="text-muted small">Gross value</div><div class="stat">₹{{ result.gross_value|floatformat:2 }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Processing</div><div class="stat text-danger">−₹{{ result.processing_cost|floatformat:2 }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Logistics</div><div class="stat text-danger">−₹{{ result.logistics_cost|floatformat:2 }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Net recovery value</div><div class="stat {% if result.net_value < 0 %}text-danger{% else %}text-success{% endif %}">₹{{ result.net_value|floatformat:2 }}</div></div>
+      </div>
+      <div class="text-center text-muted small mt-2">Net margin: {{ result.margin_pct }}% of gross
+        {% if result.break_even_efficiency %} · Break-even recovery efficiency: <b>{% widthratio result.break_even_efficiency 1 100 %}%</b>{% endif %}</div>
+      {% if lifetime %}<div class="text-center text-muted small">Typical lifetime of this device type: median {{ lifetime.median }} yrs (EU-27, UN Annex 5a) · about {{ lifetime.discarded_pct }}% of units are discarded by age {{ saved.age_years }}</div>{% endif %}
+      <div class="text-center text-muted small">Composition: {{ device.composition_source }}</div>
+    </div></div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-6"><div class="card"><div class="card-body"><h6>Gross value by material</h6><canvas id="matChart"></canvas></div></div></div>
+      <div class="col-md-6"><div class="card"><div class="card-body"><h6>Value → cost → net</h6><canvas id="wfChart"></canvas></div></div></div>
+    </div>
+
+    <div class="card mb-4"><div class="card-body">
+      <h6>What-if recovery simulator</h6>
+      <div class="row align-items-center">
+        <div class="col-md-6"><canvas id="simChart"></canvas></div>
+        <div class="col-md-6">
+          <table class="table table-sm mb-3">
+            <thead><tr><th>Recovery</th><th class="text-end">Net value</th><th>Viability</th></tr></thead>
+            <tbody>{% for s in result.simulator %}
+              <tr><td>{{ s.rate_pct }}%</td><td class="text-end">₹{{ s.net|floatformat:2 }}</td><td>{{ s.viability }}</td></tr>
+            {% endfor %}</tbody>
+          </table>
+          <label class="form-label small">Try any efficiency: <b id="slv">{{ saved.recovery_efficiency|floatformat:2 }}</b></label>
+          <input type="range" class="form-range" id="slider" min="10" max="100" step="5" value="80">
+          <div id="slout" class="small"></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="card"><div class="card-body">
+      <h6>Recoverable materials</h6>
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Material</th><th class="text-end">Quantity (kg)</th><th class="text-end">Recovery rate</th>
+          <th class="text-end">Recoverable (kg)</th><th class="text-end">Price ₹/kg</th><th class="text-end">Gross ₹</th></tr></thead>
+        <tbody>{% for m in material_rows %}
+          <tr><td>{{ m.material }}</td><td class="text-end">{{ m.quantity_kg|floatformat:3 }}</td>
+              <td class="text-end">{% widthratio m.recovery_rate 1 100 %}%</td>
+              <td class="text-end">{{ m.recoverable_kg|floatformat:3 }}</td>
+              <td class="text-end">{{ m.price_per_kg|floatformat:2 }}</td>
+              <td class="text-end">{{ m.gross_value|floatformat:2 }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  {% else %}
+    <div class="card"><div class="card-body text-center text-muted py-5">
+      <h5>Is recovering this batch worth it?</h5>
+      <p class="mb-0">Enter device details to get recoverable materials, estimated value, costs, net recovery value and a viability recommendation.</p>
+    </div></div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if result %}
+{{ chart|json_script:"chart-data" }}
+<script>
+const d = JSON.parse(document.getElementById('chart-data').textContent);
+const green='#1b7f5a', red='#c0392b', grey='#9aa5a0';
+new Chart(document.getElementById('matChart'), {type:'doughnut',
+  data:{labels:d.labels, datasets:[{data:d.values}]}, options:{plugins:{legend:{position:'right'}}}});
+new Chart(document.getElementById('wfChart'), {type:'bar',
+  data:{labels:d.waterfall.labels, datasets:[{data:d.waterfall.values,
+    backgroundColor:d.waterfall.values.map((v,i)=> i==3 ? (v<0?red:green) : (v<0?red:grey))}]},
+  options:{plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('simChart'), {type:'bar',
+  data:{labels:d.sim_labels, datasets:[{label:'Net value (₹)', data:d.sim_values,
+    backgroundColor:d.sim_values.map(v=>v<0?red:green)}]}, options:{plugins:{legend:{display:false}}}});
+
+const slider=document.getElementById('slider'), out=document.getElementById('slout');
+const f=document.getElementById('est-form');
+async function sim(){
+  document.getElementById('slv').textContent = slider.value + '%';
+  const p = new URLSearchParams({device:f.device.value, quantity:f.quantity.value, condition:f.condition.value,
+    age_years:f.age_years.value, processing_cost_per_kg:f.processing_cost_per_kg.value,
+    logistics_cost_per_kg:f.logistics_cost_per_kg.value, recovery_efficiency:slider.value});
+  const r = await fetch('{% url "simulate_api" %}?'+p); const j = await r.json();
+  out.innerHTML = r.ok ? `Net <b>₹${j.net.toLocaleString('en-IN')}</b> · ${j.viability}` : j.error;
+}
+slider.addEventListener('input', sim); sim();
+</script>
+{% endif %}
+{% endblock %}

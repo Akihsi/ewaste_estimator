@@ -1,0 +1,13 @@
+symbol,name,price_inr_per_kg,price_date,price_source,volatility,volatility_source
+Au,Gold,13326000,2026-11-19,IBJA rate via goldmeter.in (24K; INR 13326/g; includes Indian duty/taxes),0.15,assumption
+Ag,Silver,185000,2026-11-19,IBJA rate via goldmeter.in (INR 185/g),0.25,assumption
+Cu,Copper,1238,2026-11-17,LME cash USD 13225.5/t (westmetall.com) x USD/INR 93.63 (HDFC Sky),0.18,assumption
+Al,Aluminium,286.5,2026-11-17,LME cash USD 3060.5/t (westmetall.com) x USD/INR 93.63,0.18,assumption
+Ni,Nickel,1478,2026-11-17,LME cash USD 15790/t (westmetall.com) x USD/INR 93.63,0.25,assumption
+Sn,Tin,4368,2026-11-17,LME cash USD 46650/t (westmetall.com) x USD/INR 93.63,0.25,assumption
+Zn,Zinc,353.5,2026-11-17,LME cash USD 3776/t (westmetall.com) x USD/INR 93.63,0.20,assumption
+Pb,Lead,172.3,2026-11-17,LME cash USD 1840/t (westmetall.com) x USD/INR 93.63,0.15,assumption
+Fe,Iron / steel,,,NOT SOURCED - add steel scrap price,0.15,assumption
+Pd,Palladium,,,NOT SOURCED - add price,0.25,assumption
+Pt,Platinum,,,NOT SOURCED - add price,0.20,assumption
+Co,Cobalt,,,NOT SOURCED - add price,0.25,assumption
